@@ -141,22 +141,22 @@ export function SongPlayer({ song, full = false }: { song: Song; full?: boolean 
     }
   }, [active]);
 
-  const play = () => {
-     if (playing) return stopRef.current();
-  const ctx = createCtx();
-  if (ctx.state !== "running") await ctx.resume().catch(() => {});
-  const eighth = 60 / bpm / 2;
-  let t = ctx.currentTime + 0.2;
-  const timers: number[] = [];
+  const play = async () => {
+    if (playing) return stopRef.current();
+    const ctx = createCtx();
+    if (ctx.state !== "running") await ctx.resume().catch(() => {});
+    const eighth = 60 / bpm / 2;
+    let t = ctx.currentTime + 0.2;
+    const timers: number[] = [];
     notes.forEach((note, i) => {
-  const dur = note.d * eighth;
-  if (note.n !== "R") {
-    const freq = 440 * Math.pow(2, (MIDI[note.n]! - 69) / 12);
-    pluck(ctx, freq, t); // a corda continua soando um pouco depois
-  }
-  timers.push(window.setTimeout(() => setActive(i), (t - ctx.currentTime) * 1000));
-  t += dur;
-});
+      const dur = note.d * eighth;
+      if (note.n !== "R") {
+        const freq = 440 * Math.pow(2, (MIDI[note.n]! - 69) / 12);
+        pluck(ctx, freq, t); // a corda continua soando um pouco depois
+      }
+      timers.push(window.setTimeout(() => setActive(i), (t - ctx.currentTime) * 1000));
+      t += dur;
+    });
     const stop = () => { timers.forEach(clearTimeout); ctx.close(); setActive(null); setPlaying(false); };
     timers.push(window.setTimeout(stop, (t - ctx.currentTime) * 1000 + 200));
     stopRef.current = stop;
