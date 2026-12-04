@@ -72,12 +72,12 @@ export const SONGS = [
       {
     slug: "se-essa-rua-fosse-minha",
     title: "Se essa rua fosse minha",
-    key: "G",
+    time: "4/4",
+    bpm: 65,
     lines: mk([
-      [["B",1,"Se es"],["B",1,"sa"],["E5",1,"ru"],["E5",1,"a"],["B",1,"se es"],["G",1,"sa"],["E",1,"ru"],["G",1,"a"],["D5",1,"fos"],["C5",1,"se"]],
-      [["B",2,"mi"],["F#",2,"nha"],["R",2,""],["B",1,"eu"],["B",1,"man"],["F#5",1,"da"],["F#5",1,"va"],["D#5",1,"eu"],["B",1,"man"]],
-      [["C5",1,"da"],["B",1,"va"],["G5",1,"la"],["F#5",1,"dri"],["E5",4,"lhar"],["R",2,""],["B",1,"com"],["B",1,"pe"]],
-      [["E5",1,"dri"],["E5",1,"nhas"],["G5",1,"com"],["F#5",1,"pe"],["E5",1,"dri"],["D5",1,"nhas"],["C5",1,"de"],["B",1,"bri"],["D5",2,"lhan"],["C5",2,"te"]],
+      [["E",1,"Se es"],["E",1,"sa"],["A",1,"ru"],["A",1,"a"],["E",1,"se es"],["C",1,"sa"],["A3",1,"ru"],["C",1,"a"],["G",1,"fos"],["F",1,"se"],["E",2,"mi"],["B3",4,"nha"]],
+      [["E",1,"eu"],["E",1,"man"],["B",1,"da"],["B",1,"va"],["G#",1,"eu"],["E",1,"man"],["F",1,"da"],["E",1,"va"],["C5",1,"la"],["B",1,"dri"],["A",6,"lhar"]],
+      [["E",1,"com"],["E",1,"pe"],["A",1,"dri"],["A",1,"nhas"],["C5",1,"com"],["B",1,"pe"],["A",1,"dri"],["G",1,"nhas"],["F",1,"de"],["E",1,"bri"],["G",2,"lhan"],["F",4,"te"]],
     ]),
   },
   {
@@ -324,8 +324,6 @@ function Staff({ timeSig, keyG, notes, active, fit = false }: { timeSig: string;
             {note.n === "C" && <line x1={x - 13} x2={x + 13} y1={y} y2={y} stroke="currentColor" />}
             {note.n === "D#5" && <text x={x - 20} y={y + 6} fontSize={20} fill={color}>♯</text>}
             <ellipse cx={x} cy={y} rx={7} ry={5} fill={note.d >= 3 ? "none" : color} stroke={color} strokeWidth={1.5} transform={`rotate(-20 ${x} ${y})`} />
-            <line x1={down ? x - 6 : x + 6} x2={down ? x - 6 : x + 6} y1={y} y2={down ? y + 32 : y - 32} stroke={color} strokeWidth={1.5} />
-            {note.d === 1 && <path d={down ? `M${x - 6} ${y + 32} q 12 -8 8 -22` : `M${x + 6} ${y - 32} q 12 8 8 22`} stroke={color} strokeWidth={2} fill="none" />}
             {note.d === 3 && <circle cx={x + 13} cy={y} r={2} fill={color} />}
             <text x={x} y={lyricY} textAnchor="middle" fontSize={14} fontWeight={on ? 700 : 400} fill={color}>{note.l}</text>
             <rect x={x - 8} y={tabTop + s * tg - 8} width={16} height={16} fill="var(--card)" />
@@ -385,8 +383,8 @@ export function ChordPlayer({ song, full=false }: { song: ChordSong; full?: bool
   );
 }
 
-const MIDI: Record<string, number> = { C: 60, D: 62, E: 64, F: 65, "F#": 66, G: 67, A: 69, B: 71, C5: 72, D5: 74, "D#5": 75, E5: 76, "F#5": 78, G5: 79 };
-const STEP: Record<string, number> = { C: -2, D: -1, E: 0, F: 1, "F#": 1, G: 2, A: 3, B: 4, C5: 5, D5: 6, "D#5": 6, E5: 7, "F#5": 8, G5: 9 };
-const TAB: Record<string, [number, number]> = { C: [1, 1], D: [1, 3], E: [0, 0], F: [0, 1], "F#": [0, 2], G: [0, 3], A: [0, 5], B: [0, 7], C5: [0, 8], D5: [0, 10], "D#5": [0, 11], E5: [0, 12], "F#5": [0, 14], G5: [0, 15] };
-const SOLFEJO: Record<string, string> = { C: "Dó", D: "Ré", E: "Mi", F: "Fá", "F#": "Fá#", G: "Sol", A: "Lá", B: "Si", C5: "Dó", D5: "Ré", "D#5": "Ré#", E5: "Mi", "F#5": "Fá#", G5: "Sol", R: "Pausa" };
+const MIDI: Record<string, number> = { A3: 57, B3: 59, C: 60, D: 62, E: 64, F: 65, "F#": 66, G: 67, "G#": 68, A: 69, B: 71, C5: 72, D5: 74, "D#5": 75, E5: 76, "F#5": 78, G5: 79 };
+const STEP: Record<string, number> = { A3: -4, B3: -3, C: -2, D: -1, E: 0, F: 1, "F#": 1, G: 2, "G#": 2, A: 3, B: 4, C5: 5, D5: 6, "D#5": 6, E5: 7, "F#5": 8, G5: 9 };
+const TAB: Record<string, [number, number]> = { A3: [2, 2], B3: [1, 0], C: [1, 1], D: [1, 3], E: [0, 0], F: [0, 1], "F#": [0, 2], G: [0, 3], "G#": [0, 4], A: [0, 5], B: [0, 7], C5: [0, 8], D5: [0, 10], "D#5": [0, 11], E5: [0, 12], "F#5": [0, 14], G5: [0, 15] };
+const SOLFEJO: Record<string, string> = { A3: "Lá", B3: "Si", C: "Dó", D: "Ré", E: "Mi", F: "Fá", "F#": "Fá#", G: "Sol", "G#": "Sol#", A: "Lá", B: "Si", C5: "Dó", D5: "Ré", "D#5": "Ré#", E5: "Mi", "F#5": "Fá#", G5: "Sol", R: "Pausa" };
 const SX = 130, NOTE_W = 70;
