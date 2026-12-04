@@ -1,6 +1,7 @@
 import Head from "next/head";
 import { Geist, Geist_Mono } from "next/font/google";
-import { SONGS, SongPlayer } from "@/components/songs";
+import { useState } from "react";
+import { SONGS, SONGS_MEDIO, SongPlayer, ChordPlayer } from "@/components/songs";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -13,6 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export default function Home() {
+  const [showMedium, setShowMedium] = useState(false);
+
   return (
     <>
       <Head>
@@ -28,9 +31,49 @@ export default function Home() {
             <header className="mx-auto max-w-5xl px-6 pt-10">
               <p className="font-display text-2xl font-extrabold text-primary">Musicando</p>
             </header>
-            {SONGS.map((s: any) => <SongPlayer key={s.slug} song={s} />)}
+            {SONGS.map((s: any) => {
+              const medium = SONGS_MEDIO.find((m) => m.slug === s.slug);
+              return <HomeSong key={s.slug} song={s} medium={medium} />;
+            })}
           </main>
       </div>
     </>
+  );
+}
+
+function HomeSong({ song, medium }: { song: (typeof SONGS)[number]; medium?: (typeof SONGS_MEDIO)[number] }) {
+  const [level, setLevel] = useState<"easy" | "medium">("easy");
+
+  return (
+    <div>
+      <div className="mx-auto max-w-5xl px-6 pt-8">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setLevel("easy")}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${level === "easy" ? "bg-primary text-primary-foreground shadow-md" : "border border-border bg-card text-muted-foreground hover:text-foreground"}`}
+            aria-pressed={level === "easy"}
+          >
+            Nível fácil
+          </button>
+          {medium && (
+            <button
+              type="button"
+              onClick={() => setLevel("medium")}
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${level === "medium" ? "bg-primary text-primary-foreground shadow-md" : "border border-border bg-card text-muted-foreground hover:text-foreground"}`}
+              aria-pressed={level === "medium"}
+            >
+              Nível médio
+            </button>
+          )}
+        </div>
+      </div>
+
+      {level === "medium" && medium ? (
+        <ChordPlayer song={medium} />
+      ) : (
+        <SongPlayer song={song} />
+      )}
+    </div>
   );
 }

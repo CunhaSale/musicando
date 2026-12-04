@@ -21,12 +21,12 @@ function createCtx(): AudioContext {
 
 const pluckCache = new Map<string, AudioBuffer>();
 
-function pluck(ctx: AudioContext, freq: number, when: number) {
+function pluck(ctx: AudioContext, freq: number, when: number, ring = 1.2, vol = 0.9) {
   const sr = ctx.sampleRate;
   const key = `${sr}:${freq.toFixed(2)}`;
   let buf = pluckCache.get(key);
   if (!buf) {
-    const len = Math.round(sr * 1.2);
+    const len = Math.round(sr * 3);
     buf = ctx.createBuffer(1, len, sr);
     const d = buf.getChannelData(0);
     const period = Math.max(2, Math.round(sr / freq));
@@ -38,8 +38,6 @@ function pluck(ctx: AudioContext, freq: number, when: number) {
     for (let i = period; i < len; i++) {
       d[i] = 0.996 * 0.5 * (d[i - period] + d[i - period + 1]);
     }
-    const fade = Math.round(sr * 0.04);
-    for (let i = 0; i < fade; i++) d[len - 1 - i] *= i / fade;
     pluckCache.set(key, buf);
   }
   const src = ctx.createBufferSource();
@@ -48,11 +46,13 @@ function pluck(ctx: AudioContext, freq: number, when: number) {
   lp.type = "lowpass";
   lp.frequency.value = 3500;
   const g = ctx.createGain();
-  g.gain.value = 0.9;
+  g.gain.setValueAtTime(vol, when);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol * 0.08), when + ring);
   src.connect(lp);
   lp.connect(g);
   g.connect(ctx.destination);
   src.start(when);
+  src.stop(when + ring + 0.05);
 }
 
 // d = duração em colcheias (1 = colcheia, 2 = semínima)
@@ -115,20 +115,118 @@ export const SONGS = [
   // },
 ];
 
-const MIDI: Record<string, number> = { C: 60, D: 62, E: 64, F: 65, "F#": 66, G: 67, A: 69, B: 71, C5: 72, D5: 74, "D#5": 75, E5: 76, "F#5": 78, G5: 79 };
-const STEP: Record<string, number> = { C: -2, D: -1, E: 0, F: 1, "F#": 1, G: 2, A: 3, B: 4, C5: 5, D5: 6, "D#5": 6, E5: 7, "F#5": 8, G5: 9 };
-const TAB: Record<string, [number, number]> = { C: [1, 1], D: [1, 3], E: [0, 0], F: [0, 1], "F#": [0, 2], G: [0, 3], A: [0, 5], B: [0, 7], C5: [0, 8], D5: [0, 10], "D#5": [0, 11], E5: [0, 12], "F#5": [0, 14], G5: [0, 15] };
-const SOLFEJO: Record<string, string> = { C: "Dó", D: "Ré", E: "Mi", F: "Fá", "F#": "Fá#", G: "Sol", A: "Lá", B: "Si", C5: "Dó", D5: "Ré", "D#5": "Ré#", E5: "Mi", "F#5": "Fá#", G5: "Sol" };
-const SX = 130, NOTE_W = 70;
+// ===== NÍVEL MÉDIO (acordes) =====
+type CN = { n: string[]; s: number[]; d: number; v: number; l: string };
+type CRaw = [string, number, string, number?];
+const mc = (lines: CRaw[][]): CN[][] =>
+  lines.map((ln) => ln.map(([ps, d, l, v]) => {
+    const p = ps.split(" ").map((x) => x.split("/"));
+    return { n: p.map((x) => x[0]!), s: p.map((x) => +x[1]!), d, v: v ?? d, l };
+  }));
 
-export type Song = (typeof SONGS)[number];
+const LET: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const DIA: Record<string, number> = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
+const OPEN: Record<number, number> = { 1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40 };
 
-export function SongPlayer({ song, full = false }: { song: Song; full?: boolean }) {
+function pitch(p: string) {
+  const m = /^([A-G])(#?)(\d)$/.exec(p)!;
+  const oct = +m[3]!;
+  return {
+    midi: 12 * (oct + 1) + LET[m[1]!]! + (m[2] ? 1 : 0),
+    step: oct * 7 + DIA[m[1]!]! - 30 + 7,
+    sharp: !!m[2],
+  };
+}
+
+export const SONGS_MEDIO = [
+  {
+    slug: "se-essa-rua-fosse-minha",
+    title: "Se essa rua fosse minha",
+    bpm: 65,
+    pickup: 2,
+    lines: mc([
+      [["E4/2",1,"Se es"],["E4/2",1,"sa"],["A4/1 E4/2 C4/3 A2/5",1,"ru"],["A4/1",1,"a"],["E4/2",1,"se es"],["C4/3",1,"sa"],["A3/3 A2/5",1,"ru"],["C4/2",1,"a"],["G4/1",1,"fos"],["F4/1",1,"se"]],
+      [["E4/1 G#3/3 E2/6",2,"mi"],["B3/2",1,"nha",4],["B2/5",1,""],["E2/6",2,"",4],["E4/1",1,"eu"],["E4/1",1,"man"],["B4/1 G#4/2 E4/3 E2/6",1,"da"],["B4/1",1,"va"],["G#4/2",1,"eu"],["E4/1",1,"man"],["F4/2 D4/3 G#3/4",1,"da"],["E4/1",1,"va"],["C5/1 F4/2 D4/3",1,"la"],["B4/1",1,"dri"]],
+      [["A4/1 A2/5",1,"lhar",6],["E4/2",1,""],["C4/3",1,""],["C3/5",1,""],["A2/5",2,""],["E4/1",1,"com"],["E4/1",1,"pe"],["A4/1 E4/2 C4/3 A2/5",1,"dri"],["A4/1",1,"nhas"],["C5/1 E4/3",1,"com"],["B4/1 D4/3",1,"pe"],["A4/1 C#4/3",1,"dri"],["G4/2",1,"nhas"],["F4/2 A3/4",1,"de"],["E4/1",1,"bri"]],
+      [["G4/1 A2/5",1,"lhan",2],["A3/3",1,""],["F4/1",1,"te",4],["A3/3",1,""],["A2/5",1,""],["A3/3",1,""],["F4/1",1,""],["F4/1",1,""],["E4/1 D4/2 A3/3 B2/5",2,""],["B4/1 B3/2 E2/6",1,""],["G#4/1",1,""],["E4/1 G#3/4",1,""],["D4/2",1,""],["C4/2",1,""],["B3/2",1,""]],
+      [["A2/5 E3/4 A3/3",8,"",8],["A4/1 E4/2 C4/3",8,"",8]],
+    ]),
+  },
+];
+export type ChordSong = (typeof SONGS_MEDIO)[number];
+
+const cTop = 30, cGap = 10, cBottom = cTop + cGap * 4;
+const cLyric = cBottom + 45, cTab = cLyric + 25, cTg = 12;
+const cH = cTab + cTg * 5 + 15;
+const CX = 130, CW = 70;
+
+export function ChordStaff({ notes, pickup = 0, active, offset = 0, fit = false }: { notes: CN[]; pickup?: number; active: number | null; offset?: number; fit?: boolean }) {
+  const W = CX + notes.length * CW + 40;
+  const yFor = (step: number) => cBottom - step * (cGap / 2);
+  let acc = offset;
+  return (
+    <svg viewBox={`0 0 ${W} ${cH}`} {...(fit ? { className: "w-full text-foreground" } : { height: cH * 1.4, width: W * 1.4, className: "max-w-none text-foreground" })}>
+      {[0,1,2,3,4].map((i) => <line key={i} x1={20} x2={W-10} y1={cTop+i*cGap} y2={cTop+i*cGap} stroke="currentColor" />)}
+      <text x={24} y={cBottom+6} fontSize={62} fill="currentColor">𝄞</text>
+      <text x={72} y={cTop+19} fontSize={20} fontWeight={700} fill="currentColor">4</text>
+      <text x={72} y={cTop+39} fontSize={20} fontWeight={700} fill="currentColor">4</text>
+      {[0,1,2,3,4,5].map((i) => <line key={i} x1={20} x2={W-10} y1={cTab+i*cTg} y2={cTab+i*cTg} stroke="currentColor" strokeOpacity={0.5} />)}
+      {["T","A","B"].map((c,i) => <text key={c} x={28} y={cTab+20+i*18} fontSize={16} fontWeight={700} fill="currentColor">{c}</text>)}
+      {notes.map((ev, i) => {
+        const start = acc;
+        acc += ev.d;
+        const x = CX + i * CW;
+        const on = active === i;
+        const color = on ? "var(--note-active)" : "currentColor";
+        const bar = i > 0 && start >= pickup && (start - pickup) % 8 === 0;
+        const hs = ev.n.map((p) => pitch(p)).sort((a,b) => a.step-b.step);
+        let prevStep = -99, prevShift = false;
+        const heads = hs.map((h) => {
+          const shift = h.step - prevStep === 1 && !prevShift;
+          prevStep = h.step;
+          prevShift = shift;
+          return { ...h, dx: shift ? 11 : 0 };
+        });
+        const lo = heads[0], hi = heads[heads.length-1];
+        const ledgers: number[] = [];
+        if (lo && hi) {
+          for (let st=-2; st>=lo.step; st-=2) ledgers.push(st);
+          for (let st=10; st<=hi.step; st+=2) ledgers.push(st);
+        }
+        const stem = ev.v >= 2;
+        const down = hi ? hi.step >= 4 : false;
+        const dotted = ev.v === 3;
+        return (
+          <g key={i}>
+            {on && <rect x={x-28} y={8} width={56} height={cH-12} rx={8} fill="var(--highlight)" opacity={0.8} />}
+            {bar && <line x1={x-CW/2} x2={x-CW/2} y1={cTop} y2={cTab+cTg*5} stroke="currentColor" />}
+            {ledgers.map((st) => <line key={st} x1={x-12} x2={x+12} y1={yFor(st)} y2={yFor(st)} stroke="currentColor" />)}
+            {heads.map((h,k) => {
+              const y=yFor(h.step), cx=x+h.dx;
+              return <g key={k}>{h.sharp && <text x={cx-20} y={y+7} fontSize={18} fill={color}>♯</text>}<ellipse cx={cx} cy={y} rx={7} ry={5} fill={ev.v>=2?"none":color} stroke={color} strokeWidth={1.5} transform={`rotate(-20 ${cx} ${y})`}/></g>;
+            })}
+            {stem && hi && <line x1={down?x-6:x+6} x2={down?x-6:x+6} y1={yFor(hi.step)} y2={down?yFor(hi.step)+32:yFor(hi.step)-32} stroke={color} strokeWidth={1.5}/>} 
+            {ev.v===1 && hi && <path d={down?`M${x-6} ${yFor(hi.step)+32} q 12 -8 8 -22`:`M${x+6} ${yFor(hi.step)-32} q 12 8 8 22`} stroke={color} strokeWidth={2} fill="none"/>}
+            {dotted && hi && <circle cx={x+13} cy={yFor(hi.step)} r={2} fill={color}/>} 
+            <text x={x} y={cLyric} textAnchor="middle" fontSize={14} fontWeight={on?700:400} fill={color}>{ev.l}</text>
+            {ev.n.map((p,k) => {
+              const s=ev.s[k]!;
+              const y=cTab+(s-1)*cTg;
+              return <g key={k}><rect x={x-8} y={y-8} width={16} height={16} fill="var(--card)"/><text x={x} y={y+5} textAnchor="middle" fontSize={14} fontWeight={700} fill={color}>{pitch(p).midi-OPEN[s]!}</text></g>;
+            })}
+          </g>
+        );
+      })}
+      <line x1={W-10} x2={W-10} y1={cTop} y2={cTab+cTg*5} stroke="currentColor" strokeWidth={3}/>
+    </svg>
+  );
+}
+
+export function SongPlayer({ song, full = false }: { song: (typeof SONGS)[number]; full?: boolean }) {
   const { title, lines } = song;
   const notes = lines.flat();
   const [active, setActive] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [bpm, setBpm] = useState(song.bpm ?? 90);
   const stopRef = useRef<() => void>(() => {});
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -145,7 +243,7 @@ export function SongPlayer({ song, full = false }: { song: Song; full?: boolean 
     if (playing) return stopRef.current();
     const ctx = createCtx();
     if (ctx.state !== "running") await ctx.resume().catch(() => {});
-    const eighth = 60 / bpm / 2;
+    const eighth = 60 / (song.bpm ?? 90) / 2;
     let t = ctx.currentTime + 0.2;
     const timers: number[] = [];
     notes.forEach((note, i) => {
@@ -172,10 +270,6 @@ export function SongPlayer({ song, full = false }: { song: Song; full?: boolean 
         <button onClick={play} className="rounded-full bg-primary px-8 py-3 font-semibold text-primary-foreground shadow-lg transition hover:scale-105">
           {playing ? "■ Parar" : "▶ Tocar"}
         </button>
-        <label className="flex items-center gap-2 text-sm">
-          Velocidade ♩ = {bpm}
-          <input type="range" min={50} max={140} value={bpm} disabled={playing} onChange={(e) => setBpm(+e.target.value)} className="accent-primary" />
-        </label>
         {cur && <span className="rounded-full bg-highlight px-4 py-2 font-display text-lg font-semibold">{SOLFEJO[cur.n]} · “{cur.l}”</span>}
       </div>
       {full ? (
@@ -242,3 +336,57 @@ function Staff({ timeSig, keyG, notes, active, fit = false }: { timeSig: string;
     </svg>
   );
 }
+
+export function ChordPlayer({ song, full=false }: { song: ChordSong; full?: boolean }) {
+  const { title, lines, pickup }=song;
+  const notes=lines.flat();
+  const [active,setActive]=useState<number|null>(null);
+  const [playing,setPlaying]=useState(false);
+  const stopRef=useRef<()=>void>(()=>{});
+  const scrollRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>()=>stopRef.current(),[]);
+  useEffect(()=>{ const el=scrollRef.current; if(!full&&el&&active!==null){ const x=(CX+active*CW)*1.4; el.scrollTo({left:x-el.clientWidth/3,behavior:"smooth"}); }},[active,full]);
+  const play=async()=>{
+    if(playing)return stopRef.current();
+    const ctx=createCtx();
+    if(ctx.state!=="running")await ctx.resume().catch(()=>{});
+    const bpm=song.bpm;
+    const eighth=60/bpm/2;
+    let t=ctx.currentTime+0.2;
+    const timers:number[]=[];
+    notes.forEach((ev,i)=>{
+      const ring=Math.max(ev.v*eighth*1.1,0.5);
+      const sorted=[...ev.n].sort((a,b)=>pitch(a).midi-pitch(b).midi);
+      sorted.forEach((p,k)=>{ const freq=440*Math.pow(2,(pitch(p).midi-69)/12); pluck(ctx,freq,t+k*0.012,ring,0.9/Math.sqrt(sorted.length)); });
+      timers.push(window.setTimeout(()=>setActive(i),(t-ctx.currentTime)*1000));
+      t+=ev.d*eighth;
+    });
+    const stop=()=>{timers.forEach(clearTimeout);ctx.close();setActive(null);setPlaying(false);};
+    timers.push(window.setTimeout(stop,(t-ctx.currentTime)*1000+600));
+    stopRef.current=stop;setPlaying(true);
+  };
+  const cur=active!==null?notes[active]:undefined;
+  return (
+    <section className="mx-auto max-w-5xl px-6 py-10">
+      <h1 className="font-display text-5xl font-extrabold leading-tight">{title}</h1>
+      <p className="mt-3 text-muted-foreground">Nível médio: melodia com acordes. Aperte play e acompanhe na partitura e na tablatura.</p>
+      <div className="mt-6 flex flex-wrap items-center gap-4">
+        <button onClick={play} className="rounded-full bg-primary px-8 py-3 font-semibold text-primary-foreground shadow-lg transition hover:scale-105">{playing?"■ Parar":"▶ Tocar"}</button>
+        {cur?.l&&<span className="rounded-full bg-highlight px-4 py-2 font-display text-lg font-semibold">“{cur.l}”</span>}
+      </div>
+      {full?(
+        <div className="mt-8 space-y-4 rounded-2xl bg-card p-4 shadow-sm">
+          {lines.map((ln,li)=>{const off=lines.slice(0,li).reduce((a,l)=>a+l.length,0);const t0=lines.slice(0,li).flat().reduce((a,e)=>a+e.d,0);return <ChordStaff key={li} notes={ln} pickup={pickup} active={active===null?null:active-off} offset={t0} fit/>;})}
+        </div>
+      ):(
+        <><div ref={scrollRef} className="mt-8 overflow-x-auto rounded-2xl bg-card p-4 shadow-sm"><ChordStaff notes={notes} pickup={pickup} active={active}/></div><Link href={`/musica/${song.slug}/medio`} className="mt-4 inline-block font-semibold text-primary underline-offset-4 hover:underline">Ver partitura completa →</Link></>
+      )}
+    </section>
+  );
+}
+
+const MIDI: Record<string, number> = { C: 60, D: 62, E: 64, F: 65, "F#": 66, G: 67, A: 69, B: 71, C5: 72, D5: 74, "D#5": 75, E5: 76, "F#5": 78, G5: 79 };
+const STEP: Record<string, number> = { C: -2, D: -1, E: 0, F: 1, "F#": 1, G: 2, A: 3, B: 4, C5: 5, D5: 6, "D#5": 6, E5: 7, "F#5": 8, G5: 9 };
+const TAB: Record<string, [number, number]> = { C: [1, 1], D: [1, 3], E: [0, 0], F: [0, 1], "F#": [0, 2], G: [0, 3], A: [0, 5], B: [0, 7], C5: [0, 8], D5: [0, 10], "D#5": [0, 11], E5: [0, 12], "F#5": [0, 14], G5: [0, 15] };
+const SOLFEJO: Record<string, string> = { C: "Dó", D: "Ré", E: "Mi", F: "Fá", "F#": "Fá#", G: "Sol", A: "Lá", B: "Si", C5: "Dó", D5: "Ré", "D#5": "Ré#", E5: "Mi", "F#5": "Fá#", G5: "Sol", R: "Pausa" };
+const SX = 130, NOTE_W = 70;
