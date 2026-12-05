@@ -84,3 +84,28 @@
     @apply bg-background text-foreground;
   }
 }
+
+@keyframes string-vibrate {
+  0%, 100% {
+    transform: translateX(0) scaleX(1);
+  }
+  20% {
+    transform: translateX(calc(var(--string-vibration) * -1)) scaleX(0.88);
+  }
+  40% {
+    transform: translateX(var(--string-vibration)) scaleX(1.12);
+  }
+  60% {
+    transform: translateX(calc(var(--string-vibration) * -0.65)) scaleX(0.94);
+  }
+  80% {
+    transform: translateX(calc(var(--string-vibration) * 0.65)) scaleX(1.08);
+  }
+}
+
+.string-vibrating {
+  transform-origin: center;
+  animation: string-vibrate var(--string-vibration-speed) linear infinite;
+  opacity: var(--string-vibration-opacity, 1);
+  box-shadow: 0 0 14px color-mix(in oklch, var(--primary) calc(var(--string-vibration-opacity, 1) * 55%), transparent);
+}

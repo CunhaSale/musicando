@@ -73,8 +73,46 @@ export function tuningDuration(): number {
 export function Tuner() {
   const [active, setActive] = useState<number[]>([]);
   const [playing, setPlaying] = useState(false);
+  const [vibration, setVibration] = useState<number[]>(() => STRINGS.map(() => 0));
   const stopRef = useRef<() => void>(() => {});
-  useEffect(() => () => stopRef.current(), []);
+  const vibrationFrameRef = useRef<number | null>(null);
+  const vibrationRunsRef = useRef<Map<number, { start: number; duration: number }>>(new Map());
+
+  useEffect(() => () => {
+    if (vibrationFrameRef.current !== null) cancelAnimationFrame(vibrationFrameRef.current);
+    stopRef.current();
+  }, []);
+
+  const runVibrationDecay = () => {
+    const tick = (now: number) => {
+      const next = STRINGS.map((_, i) => {
+        const run = vibrationRunsRef.current.get(i);
+        if (!run) return 0;
+        const elapsed = now - run.start;
+        const progress = Math.min(elapsed / (run.duration * 1000), 1);
+        return progress >= 1 ? 0 : Math.pow(1 - progress, 1.35) * 100;
+      });
+
+      setVibration(next);
+
+      if (next.some((value) => value > 0.1)) {
+        vibrationFrameRef.current = requestAnimationFrame(tick);
+      } else {
+        vibrationFrameRef.current = null;
+      }
+    };
+
+    vibrationFrameRef.current = requestAnimationFrame(tick);
+  };
+
+  const startVibration = (string: number, duration: number) => {
+    vibrationRunsRef.current.set(string, {
+      start: performance.now(),
+      duration,
+    });
+    setVibration((values) => values.map((value, i) => i === string ? 100 : value));
+    if (vibrationFrameRef.current === null) runVibrationDecay();
+  };
 
   const play = () => {
     if (playing) return stopRef.current();
@@ -85,19 +123,59 @@ export function Tuner() {
 
     tuningSchedule().forEach((e) => {
       pluck(ctx, STRINGS[e.string]!.f, t0 + e.at, e.dur);
-      if (e.kind === "tap") {
-        at(e.at, () => setActive([e.string]));
-      } else {
-        at(e.at, () => setActive((a) => [...a, e.string]));
-      }
+      at(e.at, () => {
+        startVibration(e.string, e.dur);
+        if (e.kind === "tap") {
+          setActive([e.string]);
+        } else {
+          setActive((a) => [...a, e.string]);
+        }
+      });
     });
     at(firstStrumEnd(), () => setActive([]));
 
     const end = tuningDuration();
-    const stop = () => { timers.forEach(clearTimeout); ctx.close(); setActive([]); setPlaying(false); };
+    const stop = () => {
+      timers.forEach(clearTimeout);
+      ctx.close();
+      if (vibrationFrameRef.current !== null) cancelAnimationFrame(vibrationFrameRef.current);
+      vibrationFrameRef.current = null;
+      vibrationRunsRef.current.clear();
+      setVibration(STRINGS.map(() => 0));
+      setActive([]);
+      setPlaying(false);
+    };
     at(end, stop);
     stopRef.current = stop;
     setPlaying(true);
+  };
+
+  const playString = (index: number) => {
+    stopRef.current();
+
+    const ctx = new AudioContext();
+    const duration = 3.8;
+    pluck(ctx, STRINGS[index]!.f, ctx.currentTime + 0.05, duration);
+    startVibration(index, duration);
+    setActive([index]);
+    setPlaying(true);
+
+    const timer = window.setTimeout(() => {
+      ctx.close();
+      vibrationRunsRef.current.delete(index);
+      setActive([]);
+      setPlaying(false);
+      stopRef.current = () => {};
+    }, duration * 1000);
+
+    stopRef.current = () => {
+      clearTimeout(timer);
+      ctx.close();
+      vibrationRunsRef.current.delete(index);
+      setVibration(STRINGS.map(() => 0));
+      setActive([]);
+      setPlaying(false);
+    };
   };
 
   const one = active.length === 1 ? STRINGS[active[0]!] : undefined;
@@ -108,7 +186,7 @@ export function Tuner() {
         <button onClick={play} className="rounded-full bg-primary px-8 py-3 font-semibold text-primary-foreground shadow-lg transition hover:scale-105">
           {playing ? "■ Parar" : "▶ Ouvir afinação"}
         </button>
-        {one && <span className="rounded-full bg-highlight px-4 py-2 font-display text-lg font-semibold">{one.l} · {one.name}</span>}
+        {/* {one && <span className="rounded-full bg-highlight px-4 py-2 font-display text-lg font-semibold">{one.l} · {one.name}</span>} */}
       </div>
       <div className="mt-8 rounded-2xl bg-card p-6 shadow-sm">
         <div className="relative mx-auto flex h-64 max-w-xl justify-between px-6">
@@ -117,12 +195,22 @@ export function Tuner() {
             return (
               <div key={s.l} className="flex flex-col items-center">
                 <div
-                  className={`flex-1 rounded-full transition-all ${playing ? (on ? "animate-pulse bg-primary" : "bg-muted-foreground/60") : "bg-primary"}`}
-                  style={{ width: 1.5 + i * 0.6 + (on ? 2 : 0) }}
+                  className={`flex-1 rounded-full transition-all ${playing ? (on ? "string-vibrating bg-primary" : "bg-muted-foreground/60") : "bg-primary"}`}
+                  style={{
+                    width: 1.5 + i * 0.6 + (on ? 2 : 0),
+                    "--string-vibration": on ? `${1.2 + (vibration[i] / 100) * (1.8 + i * 0.35)}px` : "0px",
+                    "--string-vibration-speed": `${0.085 - (vibration[i] / 100) * 0.025 - i * 0.002}s`,
+                    "--string-vibration-opacity": 0.35 + (vibration[i] / 100) * 0.65,
+                  } as React.CSSProperties}
                 />
-                <span className={`mt-3 flex h-11 w-11 items-center justify-center rounded-lg font-display text-xl font-bold shadow transition ${on ? "scale-110 bg-primary text-primary-foreground" : "bg-background text-foreground"}`}>
+                <button
+                  type="button"
+                  onClick={() => playString(i)}
+                  aria-label={`Ouvir a corda ${s.name}`}
+                  className={`mt-3 flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg font-display text-xl font-bold shadow transition hover:scale-105 ${on ? "scale-110 bg-primary text-primary-foreground" : "bg-background text-foreground"}`}
+                >
                   {s.l}
-                </span>
+                </button>
               </div>
             );
           })}
