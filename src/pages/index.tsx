@@ -2,6 +2,7 @@ import Head from "next/head";
 import { Geist, Geist_Mono } from "next/font/google";
 import { useState } from "react";
 import { SONGS, SONGS_MEDIO, SongPlayer, ChordPlayer } from "@/components/songs";
+import { Tuner } from "@/components/intro";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -31,6 +32,7 @@ export default function Home() {
             <header className="mx-auto max-w-5xl px-6 pt-10">
               <p className="font-display text-2xl font-extrabold text-primary">Musicando</p>
             </header>
+            <Tuner />
             {SONGS.map((s: any) => {
               const medium = SONGS_MEDIO.find((m) => m.slug === s.slug);
               return <HomeSong key={s.slug} song={s} medium={medium} />;

@@ -140,6 +140,18 @@ function pitch(p: string) {
 
 export const SONGS_MEDIO = [
   {
+    slug: "atirei-o-pau-no-gato",
+    title: "Atirei o pau no gato",
+    bpm: 100,
+    pickup: 0,
+    lines: mc([
+      [["G4/1 B3/2 D3/3 G2/6",3,"A"],["F4/1 A3/3 C3/5",1,"ti"],["E4/1 G3/3 C3/5",1,"rei"],["D4/2 G3/3 B2/5",1,"o"],["E4/1 G3/3 C3/5",1,"pau"],["F4/1 A3/3 C3/5",1,"no"],["G4/1 B3/2 D3/3 G2/6",2,"ga"],["G4/1 B3/2 D3/3",2,"to"],["G4/1 B3/2 D3/3 G2/6",2,"to"],["A4/1 C4/2 E3/4 A2/5",1,"Mas"],["G4/1 B3/2 D3/3 G2/6",1,"o"]],
+      [["F4/1 A3/3 C3/5 F2/6",2,"ga"],["F4/1 A3/3 C3/5",2,"to"],["F4/1 A3/3 C3/5 F2/6",2,"to"],["G4/1 B3/2 D3/3 G2/6",1,"não"],["F4/1 A3/3 C3/5",1,"mor"],["E4/1 G3/3 C3/5",2,"reu"],["E4/1 G3/3 C3/5",2,"reu"],["E4/1 G3/3 C3/5",2,"reu"],["C4/2 E3/4 G2/6",1,"Do"],["C4/2 E3/4 G2/6",1,"na"]],
+      [["A4/1 C4/2 E3/4 A2/5",2,"Chi"],["A4/1 C4/2 E3/4",2,"ca"],["A4/1 C4/2 E3/4 A2/5",2,"ca"],["B4/1 D4/2 G3/3",1,"ad"],["A4/1 C4/2 E3/4",1,"mi"],["G4/1 B3/2 D3/3 G2/6",2,"rou"],["G4/1 B3/2 D3/3",2,"se"],["G4/1 B3/2 D3/3 G2/6",2,"se"],["G4/1 B3/2 D3/3",1,"do"],["A4/1 C4/2 E3/4 A2/5",1,"ber"]],
+      [["G4/1 B3/2 D3/3 G2/6",2,"ro"],["E4/1 G3/3 C3/5",1,"do"],["F4/1 A3/3 C3/5 F2/6",1,"ber"],["G4/1 B3/2 D3/3 G2/6",1,"ro"],["F4/1 A3/3 C3/5",1,"que"],["E4/1 G3/3 C3/5",1,"o"],["D4/2 G3/3 B2/5",1,"ga"],["C4/2 E3/4 G2/6",2,"to"],["G4/1 B3/2 D3/3 G2/6",2,"deu"],["C5/1 E4/2 G3/3 C3/5",2,"Miau!"],["R",2,""]],
+    ]),
+  },
+  {
     slug: "se-essa-rua-fosse-minha",
     title: "Se essa rua fosse minha",
     bpm: 65,
@@ -173,6 +185,12 @@ export function ChordStaff({ notes, pickup = 0, active, offset = 0, fit = false 
       {[0,1,2,3,4,5].map((i) => <line key={i} x1={20} x2={W-10} y1={cTab+i*cTg} y2={cTab+i*cTg} stroke="currentColor" strokeOpacity={0.5} />)}
       {["T","A","B"].map((c,i) => <text key={c} x={28} y={cTab+20+i*18} fontSize={16} fontWeight={700} fill="currentColor">{c}</text>)}
       {notes.map((ev, i) => {
+        if (ev.n.includes("R")) {
+          acc += ev.d;
+          const x = CX + i * CW;
+          const on = active === i;
+          return <g key={i}>{on && <rect x={x-28} y={8} width={56} height={cH-12} rx={8} fill="var(--highlight)" opacity={0.8}/>}<text x={x} y={cTop+22} textAnchor="middle" fontSize={30} fill="currentColor">𝄽</text><text x={x} y={cLyric} textAnchor="middle" fontSize={14} fill="currentColor">{ev.l}</text></g>;
+        }
         const start = acc;
         acc += ev.d;
         const x = CX + i * CW;
@@ -353,6 +371,11 @@ export function ChordPlayer({ song, full=false }: { song: ChordSong; full?: bool
     let t=ctx.currentTime+0.2;
     const timers:number[]=[];
     notes.forEach((ev,i)=>{
+      if (ev.n.includes("R")) {
+        timers.push(window.setTimeout(()=>setActive(i),(t-ctx.currentTime)*1000));
+        t += ev.d * eighth;
+        return;
+      }
       const ring=Math.max(ev.v*eighth*1.1,0.5);
       const sorted=[...ev.n].sort((a,b)=>pitch(a).midi-pitch(b).midi);
       sorted.forEach((p,k)=>{ const freq=440*Math.pow(2,(pitch(p).midi-69)/12); pluck(ctx,freq,t+k*0.012,ring,0.9/Math.sqrt(sorted.length)); });
