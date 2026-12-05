@@ -104,7 +104,6 @@ export function Tuner() {
   return (
     <section className="mx-auto max-w-5xl px-6 py-10">
       <h2 className="font-display text-4xl font-extrabold">Afinação das cordas</h2>
-      <p className="mt-3 text-muted-foreground">Primeiro um arrasto com 0,6 segundo em cada corda, do agudo ao grave. Depois cada corda é tocada 2 vezes, 4 segundos cada, do Mi grave até o Mi agudo. Para fechar, um novo arrasto de 0,6 segundo em cada corda, do grave ao agudo.</p>
       <div className="mt-6 flex flex-wrap items-center gap-4">
         <button onClick={play} className="rounded-full bg-primary px-8 py-3 font-semibold text-primary-foreground shadow-lg transition hover:scale-105">
           {playing ? "■ Parar" : "▶ Ouvir afinação"}
@@ -118,7 +117,7 @@ export function Tuner() {
             return (
               <div key={s.l} className="flex flex-col items-center">
                 <div
-                  className={`flex-1 rounded-full transition-all ${on ? "animate-pulse bg-primary" : "bg-muted-foreground/60"}`}
+                  className={`flex-1 rounded-full transition-all ${playing ? (on ? "animate-pulse bg-primary" : "bg-muted-foreground/60") : "bg-primary"}`}
                   style={{ width: 1.5 + i * 0.6 + (on ? 2 : 0) }}
                 />
                 <span className={`mt-3 flex h-11 w-11 items-center justify-center rounded-lg font-display text-xl font-bold shadow transition ${on ? "scale-110 bg-primary text-primary-foreground" : "bg-background text-foreground"}`}>

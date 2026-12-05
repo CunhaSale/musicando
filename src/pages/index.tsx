@@ -2,7 +2,7 @@ import Head from "next/head";
 import { Geist, Geist_Mono } from "next/font/google";
 import { useState } from "react";
 import { SONGS, SONGS_MEDIO, SongPlayer, ChordPlayer } from "@/components/songs";
-import { Tuner } from "@/components/intro";
+import { Tuner } from "@/components/tuner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
