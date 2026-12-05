@@ -19,40 +19,26 @@ function createCtx(): AudioContext {
   return ctx;
 }
 
-const pluckCache = new Map<string, AudioBuffer>();
-
 function pluck(ctx: AudioContext, freq: number, when: number, ring = 1.2, vol = 0.9) {
-  const sr = ctx.sampleRate;
-  const key = `${sr}:${freq.toFixed(2)}`;
-  let buf = pluckCache.get(key);
-  if (!buf) {
-    const len = Math.round(sr * 3);
-    buf = ctx.createBuffer(1, len, sr);
-    const d = buf.getChannelData(0);
-    const period = Math.max(2, Math.round(sr / freq));
-    let prev = 0;
-    for (let i = 0; i < period; i++) {
-      prev = prev * 0.5 + (Math.random() * 2 - 1) * 0.5;
-      d[i] = prev;
-    }
-    for (let i = period; i < len; i++) {
-      d[i] = 0.996 * 0.5 * (d[i - period] + d[i - period + 1]);
-    }
-    pluckCache.set(key, buf);
-  }
-  const src = ctx.createBufferSource();
-  src.buffer = buf;
+  const g = ctx.createGain();
   const lp = ctx.createBiquadFilter();
   lp.type = "lowpass";
-  lp.frequency.value = 3500;
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(vol, when);
-  g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol * 0.08), when + ring);
-  src.connect(lp);
-  lp.connect(g);
-  g.connect(ctx.destination);
-  src.start(when);
-  src.stop(when + ring + 0.05);
+  lp.frequency.setValueAtTime(freq * 8, when);
+  lp.frequency.exponentialRampToValueAtTime(freq * 1.5, when + ring);
+
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(0.25 * vol, when + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0005 * vol, when + ring);
+  lp.connect(g).connect(ctx.destination);
+
+  [["sawtooth", 1], ["triangle", 2]].forEach(([type, multiple]) => {
+    const oscillator = ctx.createOscillator();
+    oscillator.type = type as OscillatorType;
+    oscillator.frequency.value = freq * (multiple as number);
+    oscillator.connect(lp);
+    oscillator.start(when);
+    oscillator.stop(when + ring);
+  });
 }
 
 // d = duração em colcheias (1 = colcheia, 2 = semínima)
@@ -267,7 +253,7 @@ export function SongPlayer({ song, full = false }: { song: (typeof SONGS)[number
     notes.forEach((note, i) => {
       const dur = note.d * eighth;
       if (note.n !== "R") {
-        const freq = 440 * Math.pow(2, (MIDI[note.n]! - 69) / 12);
+        const freq = guitarFrequency(MIDI[note.n]!);
         pluck(ctx, freq, t); // a corda continua soando um pouco depois
       }
       timers.push(window.setTimeout(() => setActive(i), (t - ctx.currentTime) * 1000));
@@ -383,13 +369,13 @@ export function ChordPlayer({ song, full=false }: { song: ChordSong; full?: bool
 
       // Baixo acompanha o pulso antes da melodia/acorde.
       basses.forEach(({p},k)=>{
-        const freq=440*Math.pow(2,(pitch(p).midi-69)/12);
+        const freq=guitarFrequency(pitch(p).midi);
         pluck(ctx,freq,t+k*0.018,ring*1.15,0.48);
       });
 
       // Arpejo curto para duos, triades e tetrades.
       harmony.forEach(({p},k)=>{
-        const freq=440*Math.pow(2,(pitch(p).midi-69)/12);
+        const freq=guitarFrequency(pitch(p).midi);
         pluck(ctx,freq,t+0.035+k*0.018,ring,0.9/Math.sqrt(harmony.length));
       });
       timers.push(window.setTimeout(()=>setActive(i),(t-ctx.currentTime)*1000));
@@ -424,3 +410,7 @@ const STEP: Record<string, number> = { A3: -4, B3: -3, C: -2, D: -1, E: 0, F: 1,
 const TAB: Record<string, [number, number]> = { A3: [2, 2], B3: [1, 0], C: [1, 1], D: [1, 3], E: [0, 0], F: [0, 1], "F#": [0, 2], G: [0, 3], "G#": [0, 4], A: [0, 5], B: [0, 7], C5: [0, 8], D5: [0, 10], "D#5": [0, 11], E5: [0, 12], "F#5": [0, 14], G5: [0, 15] };
 const SOLFEJO: Record<string, string> = { A3: "Lá", B3: "Si", C: "Dó", D: "Ré", E: "Mi", F: "Fá", "F#": "Fá#", G: "Sol", "G#": "Sol#", A: "Lá", B: "Si", C5: "Dó", D5: "Ré", "D#5": "Ré#", E5: "Mi", "F#5": "Fá#", G5: "Sol", R: "Pausa" };
 const SX = 130, NOTE_W = 70;
+
+function guitarFrequency(midi: number) {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
