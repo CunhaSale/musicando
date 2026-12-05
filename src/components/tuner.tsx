@@ -193,7 +193,13 @@ export function Tuner() {
           {STRINGS.map((s, i) => {
             const on = active.includes(i);
             return (
-              <div key={s.l} className="flex flex-col items-center">
+              <button
+                key={s.l}
+                type="button"
+                onClick={() => playString(i)}
+                aria-label={`Ouvir a corda ${s.name}`}
+                className="flex h-full cursor-pointer flex-col items-center border-0 bg-transparent p-0"
+              >
                 <div
                   className={`flex-1 rounded-full transition-all ${playing ? (on ? "string-vibrating bg-primary" : "bg-muted-foreground/60") : "bg-primary"}`}
                   style={{
@@ -203,15 +209,12 @@ export function Tuner() {
                     "--string-vibration-opacity": 0.35 + (vibration[i] / 100) * 0.65,
                   } as React.CSSProperties}
                 />
-                <button
-                  type="button"
-                  onClick={() => playString(i)}
-                  aria-label={`Ouvir a corda ${s.name}`}
-                  className={`mt-3 flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg font-display text-xl font-bold shadow transition hover:scale-105 ${on ? "scale-110 bg-primary text-primary-foreground" : "bg-background text-foreground"}`}
+                <span
+                  className={`mt-3 flex h-11 w-11 items-center justify-center rounded-lg font-display text-xl font-bold shadow transition hover:scale-105 ${on ? "scale-110 bg-primary text-primary-foreground" : "bg-background text-foreground"}`}
                 >
                   {s.l}
-                </button>
-              </div>
+                </span>
+              </button>
             );
           })}
         </div>
