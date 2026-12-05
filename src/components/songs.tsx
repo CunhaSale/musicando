@@ -145,10 +145,10 @@ export const SONGS_MEDIO = [
     bpm: 100,
     pickup: 0,
     lines: mc([
-      [["G4/1 B3/2 D3/3 G2/6",3,"A"],["F4/1 A3/3 C3/5",1,"ti"],["E4/1 G3/3 C3/5",1,"rei"],["D4/2 G3/3 B2/5",1,"o"],["E4/1 G3/3 C3/5",1,"pau"],["F4/1 A3/3 C3/5",1,"no"],["G4/1 B3/2 D3/3 G2/6",2,"ga"],["G4/1 B3/2 D3/3",2,"to"],["G4/1 B3/2 D3/3 G2/6",2,"to"],["A4/1 C4/2 E3/4 A2/5",1,"Mas"],["G4/1 B3/2 D3/3 G2/6",1,"o"]],
-      [["F4/1 A3/3 C3/5 F2/6",2,"ga"],["F4/1 A3/3 C3/5",2,"to"],["F4/1 A3/3 C3/5 F2/6",2,"to"],["G4/1 B3/2 D3/3 G2/6",1,"não"],["F4/1 A3/3 C3/5",1,"mor"],["E4/1 G3/3 C3/5",2,"reu"],["E4/1 G3/3 C3/5",2,"reu"],["E4/1 G3/3 C3/5",2,"reu"],["C4/2 E3/4 G2/6",1,"Do"],["C4/2 E3/4 G2/6",1,"na"]],
-      [["A4/1 C4/2 E3/4 A2/5",2,"Chi"],["A4/1 C4/2 E3/4",2,"ca"],["A4/1 C4/2 E3/4 A2/5",2,"ca"],["B4/1 D4/2 G3/3",1,"ad"],["A4/1 C4/2 E3/4",1,"mi"],["G4/1 B3/2 D3/3 G2/6",2,"rou"],["G4/1 B3/2 D3/3",2,"se"],["G4/1 B3/2 D3/3 G2/6",2,"se"],["G4/1 B3/2 D3/3",1,"do"],["A4/1 C4/2 E3/4 A2/5",1,"ber"]],
-      [["G4/1 B3/2 D3/3 G2/6",2,"ro"],["E4/1 G3/3 C3/5",1,"do"],["F4/1 A3/3 C3/5 F2/6",1,"ber"],["G4/1 B3/2 D3/3 G2/6",1,"ro"],["F4/1 A3/3 C3/5",1,"que"],["E4/1 G3/3 C3/5",1,"o"],["D4/2 G3/3 B2/5",1,"ga"],["C4/2 E3/4 G2/6",2,"to"],["G4/1 B3/2 D3/3 G2/6",2,"deu"],["C5/1 E4/2 G3/3 C3/5",2,"Miau!"],["R",2,""]],
+      [["G4/1",1,"A"],["F4/1",1,"ti"],["E4/1 C4/3 C3/5",1,"rei"],["D4/1 B3/2 G2/6",1,"o"],["E4/1 G3/3 C3/5",1,"pau"],["F4/1 A3/3 F3/5",1,"no"],["G4/1 E4/2 C4/3 C3/5",2,"ga"],["G4/1 B3/2 D4/2 G2/6",2,"to"],["G4/1 E4/2 C4/3 C3/5",2,"to"],["A4/1 C4/2 F3/5",2,"Mas"],["G4/1 E4/2 C4/3 C3/5",2,"o"]],
+      [["F4/1 C4/2 A3/3 F3/5",2,"ga"],["F4/1 A3/3 C4/2",2,"to"],["F4/1 C4/2",1,"to"],["G4/1 B3/2 G2/6",1,"não"],["F4/1 A3/3 C3/5",1,"mor"],["E4/1 G3/3 C4/2 C3/5",2,"reu"],["E4/1 C4/2 G3/3",2,"reu"],["E4/1 G3/3 C3/5",2,"reu"],["C4/1 G3/3 C3/5",1,"Do"],["C4/1 E3/4 G2/6",2,"na"]],
+      [["A4/1 C4/2 E3/4 A2/5",2,"Chi"],["A4/1 C4/2",2,"ca"],["A4/1 E4/2 C4/3 A2/5",2,"ca"],["B4/1 D4/2 G3/3 G2/6",1,"ad"],["A4/1 C4/2 E3/4",1,"mi"],["G4/1 B3/2 D4/2 G2/6",2,"rou"],["G4/1 D4/2 B3/2",2,"se"],["G4/1 E4/2 C4/3 C3/5",2,"se"],["G4/1 B3/2 D4/2 G2/6",1,"do"],["A4/1 C4/2 E3/4 A2/5",1,"ber"]],
+      [["G4/1 B3/2 D4/2 F4/1 G2/6",2,"ro"],["E4/1 G3/3 C3/5",1,"do"],["F4/1 A3/3 C3/5 F2/6",1,"ber"],["G4/1 D4/2 B3/2 G2/6",1,"ro"],["F4/1 C4/2 A3/3",1,"que"],["E4/1 G3/3 C4/2 C3/5",1,"o"],["D4/1 F4/1 A3/3 D3/4",2,"ga"],["C4/1 E4/1 G3/3 C3/5",2,"to"],["G4/1 B3/2 D4/2 F4/1 G2/6",2,"deu"],["C5/1 E4/2 G4/1 C3/5",2,"Miau!"],["R",2,""]],
     ]),
   },
   {
@@ -377,8 +377,21 @@ export function ChordPlayer({ song, full=false }: { song: ChordSong; full?: bool
         return;
       }
       const ring=Math.max(ev.v*eighth*1.1,0.5);
-      const sorted=[...ev.n].sort((a,b)=>pitch(a).midi-pitch(b).midi);
-      sorted.forEach((p,k)=>{ const freq=440*Math.pow(2,(pitch(p).midi-69)/12); pluck(ctx,freq,t+k*0.012,ring,0.9/Math.sqrt(sorted.length)); });
+      const withIndex=ev.n.map((p,k)=>({p,s:ev.s[k]!}));
+      const basses=withIndex.filter(({s})=>s>=5).sort((a,b)=>pitch(a.p).midi-pitch(b.p).midi);
+      const harmony=withIndex.filter(({s})=>s<5).sort((a,b)=>pitch(a.p).midi-pitch(b.p).midi);
+
+      // Baixo acompanha o pulso antes da melodia/acorde.
+      basses.forEach(({p},k)=>{
+        const freq=440*Math.pow(2,(pitch(p).midi-69)/12);
+        pluck(ctx,freq,t+k*0.018,ring*1.15,0.48);
+      });
+
+      // Arpejo curto para duos, triades e tetrades.
+      harmony.forEach(({p},k)=>{
+        const freq=440*Math.pow(2,(pitch(p).midi-69)/12);
+        pluck(ctx,freq,t+0.035+k*0.018,ring,0.9/Math.sqrt(harmony.length));
+      });
       timers.push(window.setTimeout(()=>setActive(i),(t-ctx.currentTime)*1000));
       t+=ev.d*eighth;
     });

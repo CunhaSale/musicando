@@ -70,6 +70,23 @@ export function tuningDuration(): number {
   return finalStrumStart() + (STRINGS.length - 1) * STRUM_STEP + STRUM_RING;
 }
 
+function createTunerCtx(): AudioContext {
+  try { (navigator as Navigator & { audioSession?: { type: string } }).audioSession?.type && ((navigator as Navigator & { audioSession: { type: string } }).audioSession.type = "playback"); } catch {}
+
+  const AudioContextClass = window.AudioContext ||
+    (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+
+  if (!AudioContextClass) throw new Error("Web Audio API não suportada");
+
+  const ctx = new AudioContextClass();
+  const buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(ctx.destination);
+  source.start(0);
+  return ctx;
+}
+
 export function Tuner() {
   const [active, setActive] = useState<number[]>([]);
   const [playing, setPlaying] = useState(false);
@@ -114,9 +131,10 @@ export function Tuner() {
     if (vibrationFrameRef.current === null) runVibrationDecay();
   };
 
-  const play = () => {
+  const play = async () => {
     if (playing) return stopRef.current();
-    const ctx = new AudioContext();
+    const ctx = createTunerCtx();
+    if (ctx.state !== "running") await ctx.resume().catch(() => {});
     const t0 = ctx.currentTime + 0.1;
     const timers: number[] = [];
     const at = (s: number, fn: () => void) => timers.push(window.setTimeout(fn, s * 1000 + 100));
@@ -150,10 +168,11 @@ export function Tuner() {
     setPlaying(true);
   };
 
-  const playString = (index: number) => {
+  const playString = async (index: number) => {
     stopRef.current();
 
-    const ctx = new AudioContext();
+    const ctx = createTunerCtx();
+    if (ctx.state !== "running") await ctx.resume().catch(() => {});
     const duration = 3.8;
     pluck(ctx, STRINGS[index]!.f, ctx.currentTime + 0.05, duration);
     startVibration(index, duration);
